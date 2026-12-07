@@ -1,0 +1,219 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""把 Rime 词库安装包上传到 GitHub 仓库 gyqing90-lgtm/Chinese-Latin。
+
+- 小文件（源码/说明/README）直接提交到仓库 rime_dict_installer/ 目录
+- 大文件（zip）作为 Release 附件上传，避免仓库膨胀
+
+凭据从 macOS 钥匙串 github.com 条目读取，可用 GITHUB_TOKEN 覆盖。
+"""
+
+import base64
+import json
+import os
+import subprocess
+import sys
+import urllib.parse
+import urllib.request
+import urllib.error
+
+REPO = "gyqing90-lgtm/Chinese-Latin"
+BRANCH = "main"
+TAG = "rime-dict-v1.0.0"
+RELEASE_NAME = "Rime 物种名词库安装器 v1.0.0"
+
+BASE = os.path.dirname(os.path.abspath(__file__))
+DIST = os.path.join(BASE, "交付包")
+
+SMALL_FILES = [
+    ("installer.py", "rime_dict_installer/installer.py"),
+    ("build_windows.bat", "rime_dict_installer/build_windows.bat"),
+    ("分发说明.md", "rime_dict_installer/分发说明.md"),
+]
+BIG_FILES = [
+    ("Rime物种词库安装器-macOS.zip", "Rime-species-dict-installer-macOS.zip"),
+    ("Rime词库安装器-源码与资源.zip", "Rime-species-dict-source-and-resources.zip"),
+]
+
+
+def get_token():
+    if os.environ.get("GITHUB_TOKEN"):
+        return os.environ["GITHUB_TOKEN"]
+    try:
+        out = subprocess.run(
+            ["security", "find-internet-password", "-s", "github.com", "-w"],
+            capture_output=True, text=True, check=True,
+        )
+        return out.stdout.strip()
+    except Exception as e:
+        sys.exit(f"无法从钥匙串读取 GitHub token：{e}\n请设置 GITHUB_TOKEN 环境变量。")
+
+
+def enc_path(path):
+    """对 URL 路径中的非 ASCII 字符做百分号编码（保留 /）。"""
+    return "/".join(urllib.parse.quote(seg) for seg in path.split("/"))
+
+
+def api(method, url, token, data=None, extra_headers=None):
+    headers = {
+        "Authorization": f"token {token}",
+        "Accept": "application/vnd.github+json",
+        "User-Agent": "rime-dict-uploader",
+    }
+    if extra_headers:
+        headers.update(extra_headers)
+    body = json.dumps(data).encode("utf-8") if data is not None else None
+    req = urllib.request.Request(url, data=body, headers=headers, method=method)
+    try:
+        with urllib.request.urlopen(req, timeout=120) as r:
+            raw = r.read().decode("utf-8")
+            return r.status, json.loads(raw) if raw else {}
+    except urllib.error.HTTPError as e:
+        err = e.read().decode("utf-8", "replace")
+        if not (method == "GET" and e.code == 404):
+            print(f"  HTTP {e.code} {method} {url}\n  {err[:500]}", file=sys.stderr)
+        raise
+
+
+def repo_file_exists(token, path):
+    url = f"https://api.github.com/repos/{REPO}/contents/{enc_path(path)}?ref={BRANCH}"
+    try:
+        api("GET", url, token)
+        return True
+    except urllib.error.HTTPError as e:
+        if e.code == 404:
+            return False
+        raise
+
+
+def put_file(token, local, remote):
+    with open(os.path.join(DIST, local), "rb") as f:
+        content = base64.b64encode(f.read()).decode("ascii")
+    data = {
+        "message": f"Add {remote} (Rime species dictionary installer)",
+        "content": content,
+        "branch": BRANCH,
+    }
+    if repo_file_exists(token, remote):
+        url = f"https://api.github.com/repos/{REPO}/contents/{enc_path(remote)}"
+        _, info = api("GET", url + f"?ref={BRANCH}", token)
+        data["sha"] = info["sha"]
+        data["message"] = f"Update {remote} (Rime species dictionary installer)"
+    url = f"https://api.github.com/repos/{REPO}/contents/{enc_path(remote)}"
+    api("PUT", url, token, data)
+    print(f"  已提交 {remote}")
+
+
+def readme_text():
+    oss_base = "https://bioidhub-fsw.oss-cn-hangzhou.aliyuncs.com/rime-species-dict/"
+    lines = [
+        "# Rime 物种名词库安装器",
+        "",
+        "把 122 万条「中文名(拉丁名)」词条装进 Rime 输入法。输入中文拼音首字母即可出词，",
+        "例如 `ysk` → `罂粟科(Papaveraceae)`。",
+        "",
+        "## 下载",
+        "",
+        "| 系统 | 文件 |",
+        "|---|---|",
+        f"| macOS | [macOS 安装包]({oss_base}Rime-species-dict-installer-macOS.zip) |",
+        f"| Windows | [源码与资源包]({oss_base}Rime-species-dict-source-and-resources.zip)（在 Windows 上双击 `build_windows.bat` 生成 exe） |",
+        "",
+        "也可从本仓库 [Releases](../../releases/tag/rime-dict-v1.0.0) 下载附件：",
+        "`Rime-species-dict-installer-macOS.zip`（macOS 安装包）、",
+        "`Rime-species-dict-source-and-resources.zip`（Windows 打包用源码与资源）。",
+        "",
+        "## 用法",
+        "",
+        "详见 [分发说明.md](分发说明.md)。",
+        "",
+        "## 目录说明",
+        "",
+        "- `installer.py` — 跨平台安装器源码",
+        "- `build_windows.bat` — Windows 一键打包脚本",
+        "- `分发说明.md` — 给朋友的使用说明",
+        "",
+    ]
+    return "\n".join(lines)
+
+
+def put_readme(token):
+    path = "rime_dict_installer/README.md"
+    content = base64.b64encode(readme_text().encode("utf-8")).decode("ascii")
+    data = {
+        "message": "Add README for Rime species dictionary installer",
+        "content": content,
+        "branch": BRANCH,
+    }
+    if repo_file_exists(token, path):
+        url = f"https://api.github.com/repos/{REPO}/contents/{enc_path(path)}"
+        _, info = api("GET", url + f"?ref={BRANCH}", token)
+        data["sha"] = info["sha"]
+    api("PUT", f"https://api.github.com/repos/{REPO}/contents/{enc_path(path)}", token, data)
+    print(f"  已提交 {path}")
+
+
+def ensure_release(token):
+    url = f"https://api.github.com/repos/{REPO}/releases/tags/{TAG}"
+    try:
+        _, rel = api("GET", url, token)
+        return rel
+    except urllib.error.HTTPError as e:
+        if e.code != 404:
+            raise
+    data = {
+        "tag_name": TAG,
+        "name": RELEASE_NAME,
+        "body": "Rime 物种名词库安装器 v1.0.0\n\n含 macOS 可双击安装包、Windows 一键打包脚本与全部词库资源。",
+        "draft": False,
+        "prerelease": False,
+    }
+    _, rel = api("POST", f"https://api.github.com/repos/{REPO}/releases", token, data)
+    print(f"  已创建 Release {TAG}")
+    return rel
+
+
+def upload_asset(token, rel, local, remote):
+    # 先删除同名旧资源，保证可重复运行
+    for a in rel.get("assets", []):
+        if a["name"] == remote:
+            api("DELETE", a["url"], token)
+            print(f"  删除旧附件 {remote}")
+    src = os.path.join(DIST, local)
+    size = os.path.getsize(src)
+    url = rel["upload_url"].split("{")[0] + f"?name={urllib.parse.quote(remote)}"
+    print(f"  上传附件 {remote} ({size/1024/1024:.1f} MB) ...", flush=True)
+    with open(src, "rb") as f:
+        req = urllib.request.Request(url, data=f.read(), method="POST", headers={
+            "Authorization": f"token {token}",
+            "Accept": "application/vnd.github+json",
+            "Content-Type": "application/zip",
+            "User-Agent": "rime-dict-uploader",
+        })
+        with urllib.request.urlopen(req, timeout=600) as r:
+            json.loads(r.read().decode("utf-8"))
+    print("  完成")
+
+
+def main():
+    token = get_token()
+    print(f"仓库：{REPO} (分支 {BRANCH})\n")
+
+    print("[1/3] 提交源码与说明到仓库")
+    for local, remote in SMALL_FILES:
+        put_file(token, local, remote)
+    put_readme(token)
+
+    print("\n[2/3] 准备 Release")
+    rel = ensure_release(token)
+
+    print("\n[3/3] 上传大文件到 Release")
+    for local, remote in BIG_FILES:
+        upload_asset(token, rel, local, remote)
+
+    print(f"\n完成：https://github.com/{REPO}/releases/tag/{TAG}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
