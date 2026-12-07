@@ -7,10 +7,12 @@
 
 | 系统 | 文件 |
 |---|---|
+| Windows | [Windows 安装包 exe](https://bioidhub-fsw.oss-cn-hangzhou.aliyuncs.com/rime-species-dict/Rime-species-dict-installer-Windows.exe)（双击即可运行） |
 | macOS | [macOS 安装包](https://bioidhub-fsw.oss-cn-hangzhou.aliyuncs.com/rime-species-dict/Rime-species-dict-installer-macOS.zip) |
-| Windows | [源码与资源包](https://bioidhub-fsw.oss-cn-hangzhou.aliyuncs.com/rime-species-dict/Rime-species-dict-source-and-resources.zip)（在 Windows 上双击 `build_windows.bat` 生成 exe） |
+| Windows（源码） | [源码与资源包](https://bioidhub-fsw.oss-cn-hangzhou.aliyuncs.com/rime-species-dict/Rime-species-dict-source-and-resources.zip)（双击 `build_windows.bat` 可自行生成 exe） |
 
 也可从本仓库 [Releases](../../releases/tag/rime-dict-v1.0.0) 下载附件：
+`Rime-species-dict-installer-Windows.exe`（Windows 安装包）、
 `Rime-species-dict-installer-macOS.zip`（macOS 安装包）、
 `Rime-species-dict-source-and-resources.zip`（Windows 打包用源码与资源）。
 
