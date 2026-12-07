@@ -28,17 +28,46 @@ DIST = os.path.join(BASE, "交付包")
 SMALL_FILES = [
     ("installer.py", "rime_dict_installer/installer.py"),
     ("build_windows.bat", "rime_dict_installer/build_windows.bat"),
+    ("upload_oss.py", "rime_dict_installer/upload_oss.py"),
+    ("upload_github.py", "rime_dict_installer/upload_github.py"),
     ("分发说明.md", "rime_dict_installer/分发说明.md"),
 ]
 BIG_FILES = [
+    ("RimeSpeciesDictInstaller.exe", "Rime-species-dict-installer-Windows.exe"),
     ("Rime物种词库安装器-macOS.zip", "Rime-species-dict-installer-macOS.zip"),
     ("Rime词库安装器-源码与资源.zip", "Rime-species-dict-source-and-resources.zip"),
 ]
 
 
+def token_from_credential_file(path):
+    """从 git credential store 文件中读取 github.com 的 token（不回显）。"""
+    if not os.path.isfile(path):
+        return None
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            line = line.strip()
+            if "github.com" not in line or "://" not in line:
+                continue
+            try:
+                token = urllib.parse.urlsplit(line).password
+                if token:
+                    return token
+            except Exception:
+                continue
+    return None
+
+
 def get_token():
     if os.environ.get("GITHUB_TOKEN"):
         return os.environ["GITHUB_TOKEN"]
+    for path in (
+        os.path.expanduser("~/.git-credentials"),
+        os.path.expanduser("~/OneDrive/凭证备份/github.git-credentials"),
+    ):
+        token = token_from_credential_file(path)
+        if token:
+            print(f"使用 GitHub 凭据：{path}")
+            return token
     try:
         out = subprocess.run(
             ["security", "find-internet-password", "-s", "github.com", "-w"],
@@ -46,7 +75,7 @@ def get_token():
         )
         return out.stdout.strip()
     except Exception as e:
-        sys.exit(f"无法从钥匙串读取 GitHub token：{e}\n请设置 GITHUB_TOKEN 环境变量。")
+        sys.exit(f"无法读取 GitHub token：{e}\n请设置 GITHUB_TOKEN 环境变量。")
 
 
 def enc_path(path):
@@ -116,10 +145,12 @@ def readme_text():
         "",
         "| 系统 | 文件 |",
         "|---|---|",
+        f"| Windows | [Windows 安装包 exe]({oss_base}Rime-species-dict-installer-Windows.exe)（双击即可运行） |",
         f"| macOS | [macOS 安装包]({oss_base}Rime-species-dict-installer-macOS.zip) |",
-        f"| Windows | [源码与资源包]({oss_base}Rime-species-dict-source-and-resources.zip)（在 Windows 上双击 `build_windows.bat` 生成 exe） |",
+        f"| Windows（源码） | [源码与资源包]({oss_base}Rime-species-dict-source-and-resources.zip)（双击 `build_windows.bat` 可自行生成 exe） |",
         "",
         "也可从本仓库 [Releases](../../releases/tag/rime-dict-v1.0.0) 下载附件：",
+        "`Rime-species-dict-installer-Windows.exe`（Windows 安装包）、",
         "`Rime-species-dict-installer-macOS.zip`（macOS 安装包）、",
         "`Rime-species-dict-source-and-resources.zip`（Windows 打包用源码与资源）。",
         "",
@@ -164,7 +195,7 @@ def ensure_release(token):
     data = {
         "tag_name": TAG,
         "name": RELEASE_NAME,
-        "body": "Rime 物种名词库安装器 v1.0.0\n\n含 macOS 可双击安装包、Windows 一键打包脚本与全部词库资源。",
+        "body": "Rime 物种名词库安装器 v1.0.0\n\n含 Windows 可双击 exe、macOS 可双击安装包、Windows 一键打包脚本与全部词库资源。",
         "draft": False,
         "prerelease": False,
     }
