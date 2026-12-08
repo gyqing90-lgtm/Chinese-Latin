@@ -72,6 +72,9 @@ def main():
 
     for local, remote in FILES:
         src = os.path.join(DIST, local)
+        if not os.path.isfile(src):
+            print(f"跳过（本地不存在，由 GitHub Actions 单独上传）：{local}", flush=True)
+            continue
         key = PREFIX + remote
         size = os.path.getsize(src)
         try:
