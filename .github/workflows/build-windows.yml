@@ -1,0 +1,54 @@
+name: Build Windows installer exe
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'rime_dict_installer/installer.py'
+      - 'rime_dict_installer/build_windows.bat'
+      - '.github/workflows/build-windows.yml'
+
+jobs:
+  build:
+    runs-on: windows-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install PyInstaller
+        run: python -m pip install --upgrade pyinstaller
+
+      - name: Download source & resources from OSS
+        run: |
+          $url = "https://bioidhub-fsw.oss-cn-hangzhou.aliyuncs.com/rime-species-dict/Rime-species-dict-source-and-resources.zip"
+          Invoke-WebRequest -Uri $url -OutFile source-resources.zip
+          Expand-Archive -Path source-resources.zip -DestinationPath buildsrc -Force
+
+      - name: Build exe
+        working-directory: buildsrc
+        run: |
+          python -m PyInstaller --noconfirm --clean --onefile --windowed `
+            --name "RimeSpeciesDictInstaller" `
+            --add-data "resources\rime\species.dict.yaml;resources\rime" `
+            --add-data "resources\rime\species.schema.yaml;resources\rime" `
+            --add-data "resources\rime\rime.lua;resources\rime" `
+            --add-data "resources\rime\luna_pinyin.dict.yaml;resources\rime" `
+            --add-data "resources\rime\essay.txt;resources\rime" `
+            --add-data "resources\rime\default.custom.yaml;resources\rime" `
+            --add-data "rime_installers\weasel-0.17.4.0-installer.exe;rime_installers" `
+            installer.py
+
+      - name: Publish exe to Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $exe = "buildsrc\dist\RimeSpeciesDictInstaller.exe"
+          gh release upload rime-dict-v1.0.0 $exe --clobber --repo ${{ github.repository }}
