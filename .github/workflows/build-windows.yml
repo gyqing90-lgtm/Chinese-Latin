@@ -50,5 +50,5 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          $exe = "buildsrc\dist\RimeSpeciesDictInstaller.exe"
-          gh release upload rime-dict-v1.0.0 $exe --clobber --repo ${{ github.repository }}
+          Copy-Item "buildsrc\dist\RimeSpeciesDictInstaller.exe" "buildsrc\dist\Rime-species-dict-installer-Windows.exe"
+          gh release upload rime-dict-v1.0.0 "buildsrc\dist\Rime-species-dict-installer-Windows.exe" --clobber --repo ${{ github.repository }}
