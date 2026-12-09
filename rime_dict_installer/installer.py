@@ -201,6 +201,11 @@ def install():
     res = resource_dir()
     rime_dir = os.path.join(res, "resources", "rime")
     user_dir = rime_user_dir()
+    # 增量更新器：若随包分发则可用；本地开发目录也有
+    try:
+        import updater
+    except ImportError:
+        updater = None
     required = [os.path.join(rime_dir, f) for f in SCHEME_FILES]
     missing = [p for p in required if not os.path.exists(p)]
     if missing:
@@ -227,6 +232,19 @@ def install():
         )
     else:
         msg = "物种名方案已是最新版，无需重复安装。\n\n试试输入 cfd。"
+
+    # 安装/已是最新后，静默检查在线词库是否有更新；有则自动增量下载
+    if updater is not None and os.environ.get("RIME_SKIP_UPDATE") != "1":
+        try:
+            ur = updater.check_and_apply(user_dir=user_dir, quiet=True)
+            if ur.get("ok") and ur.get("applied"):
+                msg += (
+                    f"\n\n已自动更新词库到 {ur['new_version']}"
+                    f"（{ur['applied']} 个文件，{ur.get('note', '')}）。"
+                )
+        except Exception:
+            pass  # 离线或源不可用时不影响安装结果
+
     say("物种名输入法", msg)
     return 0
 
@@ -242,6 +260,35 @@ def bundled_ime_installer():
 
 
 def main():
+    # --check-update：只检查/应用词库更新，不重装方案
+    if "--check-update" in sys.argv or "--apply-update" in sys.argv:
+        try:
+            import updater
+        except ImportError:
+            say("词库更新", "更新器模块缺失，请重新下载完整安装包。", fatal=True)
+            return 2
+        dry = "--check-update" in sys.argv
+        r = updater.check_and_apply(dry_run=dry)
+        if not r.get("ok"):
+            say("词库更新失败", r.get("error", "未知错误"), fatal=True)
+            return 2
+        if r.get("errors"):
+            say("词库更新不完整", "以下文件下载失败：" + ", ".join(r["errors"]), fatal=True)
+            return 3
+        if r.get("applied") or dry:
+            title = "词库更新检查" if dry else "词库更新完成"
+            body = (
+                (f"发现新版本 {r['new_version']}（{r['version'] or '未安装'}），"
+                 f"共 {len(r['changes'])} 个文件待更新。\n{r.get('note','')}\n\n"
+                 if dry else
+                 f"已更新到 {r['new_version']}（{r['applied']} 个文件）。\n{r.get('note','')}\n\n")
+                + "请切换一次输入法或重新部署 Rime 后生效。"
+            )
+            say(title, body)
+        else:
+            say("词库已是最新", f"当前版本 {r['new_version']}，无需更新。")
+        return 0
+
     force_no_ime = os.environ.get("RIME_FORCE_NO_IME") == "1"
     if not force_no_ime and rime_installed():
         return install()
