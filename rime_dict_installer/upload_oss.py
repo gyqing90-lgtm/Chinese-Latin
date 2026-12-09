@@ -27,6 +27,8 @@ CONFIG_CANDIDATES = [
 PREFIX = "rime-species-dict/"   # OSS 上的目录前缀，与 tagden/ 等隔离
 
 FILES = [
+    ("物种名输入法_一键安装_自动更新版.zip", "Rime-species-dict-autoupdate.zip"),
+    ("更新说明.txt", "更新说明.txt"),
     ("RimeSpeciesDictInstaller.exe", "Rime-species-dict-installer-Windows.exe"),
     ("Rime物种词库安装器-macOS.zip", "Rime-species-dict-installer-macOS.zip"),
     ("Rime词库安装器-源码与资源.zip", "Rime-species-dict-source-and-resources.zip"),
