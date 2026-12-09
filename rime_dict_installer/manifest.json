@@ -1,7 +1,7 @@
 {
-  "version": "20261209.3",
+  "version": "20261209.4",
   "released": "2026-12-09",
-  "note": "新增后台自动更新，词库正文不变",
+  "note": "macOS 也支持后台自动更新",
   "manifest_urls": [
     "https://bioidhub-fsw.oss-cn-hangzhou.aliyuncs.com/rime-species-dict/manifest.json",
     "https://github.com/gyqing90-lgtm/Chinese-Latin/releases/download/rime-dict-v1.0.0/manifest.json"
