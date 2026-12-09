@@ -8,9 +8,9 @@
 
 | 系统 | 文件 |
 |---|---|
-| Windows | [Windows 安装包 exe](https://bioidhub-fsw.oss-cn-hangzhou.aliyuncs.com/rime-species-dict/Rime-species-dict-installer-Windows.exe)（双击即可运行） |
-| macOS | [macOS 安装包](https://bioidhub-fsw.oss-cn-hangzhou.aliyuncs.com/rime-species-dict/Rime-species-dict-installer-macOS.zip) |
-| Windows（源码） | [源码与资源包](https://bioidhub-fsw.oss-cn-hangzhou.aliyuncs.com/rime-species-dict/Rime-species-dict-source-and-resources.zip)（双击 `build_windows.bat` 可自行生成 exe） |
+| Windows | [Windows 安装包 exe](https://github.com/gyqing90-lgtm/Chinese-Latin/releases/download/rime-dict-v1.0.0/Rime-species-dict-installer-Windows.exe)（双击即可运行，含自动词库更新） |
+| macOS | [macOS 安装包](https://github.com/gyqing90-lgtm/Chinese-Latin/releases/download/rime-dict-v1.0.0/Rime-species-dict-installer-macOS.zip)（含自动词库更新；[OSS 镜像](https://bioidhub-fsw.oss-cn-hangzhou.aliyuncs.com/rime-species-dict/Rime-species-dict-installer-macOS.zip)） |
+| Windows（源码） | [源码与资源包](https://github.com/gyqing90-lgtm/Chinese-Latin/releases/download/rime-dict-v1.0.0/Rime-species-dict-source-and-resources.zip)（双击 `build_windows.bat` 可自行生成 exe） |
 
 也可从本仓库 [Releases](../../releases/tag/rime-dict-v1.0.0) 下载附件：
 `Rime-species-dict-installer-Windows.exe`（Windows 安装包）、
