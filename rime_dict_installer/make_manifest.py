@@ -52,6 +52,8 @@ def build_manifest(version, note):
             files[name] = {
                 "target": sub,
                 "dest": dest,
+                # build 组是 Windows 小狼毫预编译产物，macOS 鼠须管会自行编译，无需下载
+                "platform": "windows" if sub == "build" else "all",
                 "sha256": sha256_file(path),
                 "size": os.path.getsize(path),
                 "urls": [
