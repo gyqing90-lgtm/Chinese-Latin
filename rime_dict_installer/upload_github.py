@@ -237,12 +237,18 @@ def upload_asset(token, rel, local, remote, absolute=False):
     if not os.path.isfile(src):
         print(f"  跳过（本地不存在，由 GitHub Actions 单独上传）：{local}")
         return
-    # 先删除同名旧资源，保证可重复运行
-    for a in rel.get("assets", []):
-        if a["name"] == remote:
-            api("DELETE", a["url"], token)
-            print(f"  删除旧附件 {remote}")
     size = os.path.getsize(src)
+    # 远端已有同名且大小一致 -> 幂等跳过（避免无谓删除导致 upload_url 失效）
+    existing = next((a for a in rel.get("assets", []) if a["name"] == remote), None)
+    if existing and existing.get("size") == size:
+        print(f"  跳过（远端已是最新）：{remote} ({size/1024/1024:.1f} MB)")
+        return
+    # 删除同名旧资源
+    if existing:
+        api("DELETE", existing["url"], token)
+        print(f"  删除旧附件 {remote}")
+    # 关键：删除/上传后 upload_url 会失效，必须重新获取 release 拿新的 upload_url
+    _, rel = api("GET", f"https://api.github.com/repos/{REPO}/releases/tags/{TAG}", token)
     url = rel["upload_url"].split("{")[0] + f"?name={urllib.parse.quote(remote)}"
     print(f"  上传附件 {remote} ({size/1024/1024:.1f} MB) ...", flush=True)
     with open(src, "rb") as f:
