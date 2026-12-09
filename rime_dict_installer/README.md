@@ -4,27 +4,31 @@
 例如 `cfd` → `菜粉蝶 Pieris rapae`、`qcm` → `鞘翅目 Coleoptera`。
 界/门/纲/目/科/属等高阶元排在种名之前，异名用 `->` 标注。
 
-## 下载
+## 下载（推荐：一键安装 + 后台自动更新）
 
-| 系统 | 文件 |
-|---|---|
-| Windows | [Windows 安装包 exe](https://github.com/gyqing90-lgtm/Chinese-Latin/releases/download/rime-dict-v1.0.0/Rime-species-dict-installer-Windows.exe)（双击即可运行，含自动词库更新） |
-| macOS | [macOS 安装包](https://github.com/gyqing90-lgtm/Chinese-Latin/releases/download/rime-dict-v1.0.0/Rime-species-dict-installer-macOS.zip)（含自动词库更新；[OSS 镜像](https://bioidhub-fsw.oss-cn-hangzhou.aliyuncs.com/rime-species-dict/Rime-species-dict-installer-macOS.zip)） |
-| Windows（源码） | [源码与资源包](https://github.com/gyqing90-lgtm/Chinese-Latin/releases/download/rime-dict-v1.0.0/Rime-species-dict-source-and-resources.zip)（双击 `build_windows.bat` 可自行生成 exe） |
+| 系统 | 文件 | 说明 |
+|---|---|---|
+| **Windows（推荐）** | [一键安装自动更新版](https://github.com/gyqing90-lgtm/Chinese-Latin/releases/download/rime-dict-v1.0.0/Rime-species-dict-autoupdate.zip)（[OSS 镜像](https://bioidhub-fsw.oss-cn-hangzhou.aliyuncs.com/rime-species-dict/Rime-species-dict-autoupdate.zip)） | 解压后双击 `一键安装.bat`。装一次即开启后台自动更新，以后词库更新**无需任何操作** |
+| macOS | [macOS 安装包](https://github.com/gyqing90-lgtm/Chinese-Latin/releases/download/rime-dict-v1.0.0/Rime-species-dict-installer-macOS.zip)（[OSS 镜像](https://bioidhub-fsw.oss-cn-hangzhou.aliyuncs.com/rime-species-dict/Rime-species-dict-installer-macOS.zip)） | 双击安装，含自动词库更新 |
+| Windows（旧版 exe） | [Windows 安装包 exe](https://github.com/gyqing90-lgtm/Chinese-Latin/releases/download/rime-dict-v1.0.0/Rime-species-dict-installer-Windows.exe) | 旧方案，仍需重跑安装器才能更新词库；新用户请用上面的 zip |
 
-也可从本仓库 [Releases](../../releases/tag/rime-dict-v1.0.0) 下载附件：
-`Rime-species-dict-installer-Windows.exe`（Windows 安装包）、
-`Rime-species-dict-installer-macOS.zip`（macOS 安装包）、
-`Rime-species-dict-source-and-resources.zip`（Windows 打包用源码与资源）。
+## 后台自动更新（用户零操作）
 
-## 词库增量更新（不用重装软件）
+推荐版 zip 安装时会注册一个 Windows 计划任务：**登录时 + 每小时**静默检查一次词库版本。
+词库一旦更新，用户电脑会在 1 小时内自动下载并生效——不用双击、不用重装、无弹窗。
 
-词库与安装器分离托管。以后词库更新时，重新双击**同一个安装器**即可：
-它会自动比对本地版本，只下载变化的文件（OSS 主源，失败自动切 GitHub），下载后校验 SHA256 并提示重新部署。
+- 只下载变化的文件，校验 SHA256（坏了自动重下）；OSS 主源，失败自动切 GitHub。
+- 更新完自动重启输入法服务生效；日志在 `%APPDATA%\Rime\auto_update.log`。
+- 不想用：任务计划程序里禁用 `RimeSpeciesDictAutoUpdate` 即可。
+- 详见 [更新说明.txt](../../blob/main/rime_dict_installer/更新说明.txt)。
 
-- 手动检查：命令行运行 `installer.py --check-update`（只看不下载）或 `--apply-update`（检查并安装）。
-- 独立更新器：`python3 updater.py --check / --apply`。
-- 版本清单：[manifest.json](../../blob/main/rime_dict_installer/manifest.json)，含每个文件的 SHA256 与下载源；OSS 地址 https://bioidhub-fsw.oss-cn-hangzhou.aliyuncs.com/rime-species-dict/manifest.json。
+### 开发者：发布新词库
+
+1. 替换 `resources/dict/config/`（配置）与 `resources/dict/build/`（预编译 bin）。
+2. `python3 make_manifest.py --version <新版本> --note "<说明>"`。
+3. `python3 upload_oss.py && python3 upload_github.py`。
+用户端无需重装，后台任务自动拉取。版本清单：
+[manifest.json](../../blob/main/rime_dict_installer/manifest.json)（OSS 地址 https://bioidhub-fsw.oss-cn-hangzhou.aliyuncs.com/rime-species-dict/manifest.json）。
 
 ## 用法
 
@@ -33,9 +37,8 @@
 
 ## 目录说明
 
-- `installer.py` — 跨平台安装器源码（部署独立 species 方案 + 自动增量更新）
-- `updater.py` — 增量更新核心（OSS/GitHub 双源、SHA256 校验、原子替换）
-- `make_manifest.py` — 发布新词库时生成版本清单
-- `manifest.json` — 当前词库版本与文件校验和
-- `build_windows.bat` — Windows 一键打包脚本
-- `分发说明.md` — 给朋友的使用说明
+- `auto_update.ps1` — Windows 后台静默更新器（计划任务调用，零操作）
+- `setup_autoupdate.ps1` — 安装时注册计划任务
+- `installer.py` / `updater.py` — macOS 安装器与增量更新核心
+- `make_manifest.py` / `manifest.json` — 版本清单生成与当前校验和
+- `更新说明.txt` / `分发说明.md` — 用户使用说明
