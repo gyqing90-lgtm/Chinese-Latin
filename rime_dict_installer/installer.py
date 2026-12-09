@@ -197,6 +197,91 @@ def copy_if_changed(src, dst):
     return True
 
 
+def _install_log(msg):
+    log_path = os.environ.get("RIME_INSTALLER_LOG")
+    if log_path:
+        try:
+            with open(log_path, "a", encoding="utf-8") as f:
+                f.write(f"[autoupdate] {msg}\n")
+        except Exception:
+            pass
+
+
+def find_bundled(name):
+    """在打包资源根目录里找一个文件，兼容 PyInstaller 的多个资源位置。"""
+    res = resource_dir()
+    candidates = [
+        os.path.join(res, name),
+        os.path.join(res, "resources", name),
+    ]
+    if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
+        candidates.append(os.path.join(sys._MEIPASS, name))
+    for c in candidates:
+        if os.path.isfile(c):
+            return c
+    return None
+
+
+def setup_macos_autoupdate(res, user_dir):
+    """把更新器与 launchd 任务装到用户目录，实现零操作后台更新。
+
+    返回 (ok, detail)。任何失败都不影响安装主流程。
+    """
+    try:
+        # 1) 找随包资源：updater.py 源码 + shell 包装 + plist 模板
+        updater_src = find_bundled("updater.py")
+        sh_src = find_bundled("auto_update_macos.sh")
+        plist_src = find_bundled("com.rime.species.autoupdate.plist")
+        missing = [n for n, p in (
+            ("updater.py", updater_src),
+            ("auto_update_macos.sh", sh_src),
+            ("com.rime.species.autoupdate.plist", plist_src),
+        ) if not p]
+        if missing:
+            return False, "缺少随包资源：" + ", ".join(missing)
+
+        os.makedirs(user_dir, exist_ok=True)
+        # 2) 复制到 Rime 用户目录（用真实 Rime 目录，不用 override，避免 plist 指向测试路径）
+        real_rime = os.path.expanduser("~/Library/Rime")
+        if os.environ.get("RIME_USER_DIR_OVERRIDE"):
+            real_rime = os.path.abspath(os.environ["RIME_USER_DIR_OVERRIDE"])
+        os.makedirs(real_rime, exist_ok=True)
+
+        updater_dst = os.path.join(real_rime, "species_updater.py")
+        sh_dst = os.path.join(real_rime, "auto_update_macos.sh")
+        shutil.copyfile(updater_src, updater_dst)
+        shutil.copyfile(sh_src, sh_dst)
+        os.chmod(sh_dst, 0o755)
+        _install_log(f"已安装更新器：{updater_dst}")
+
+        # 3) 生成 plist（替换路径占位符）
+        label = "com.rime.species.autoupdate"
+        plist_dst = os.path.join(os.path.expanduser("~/Library/LaunchAgents"), label + ".plist")
+        with open(plist_src, encoding="utf-8") as f:
+            content = f.read()
+        content = content.replace("__AUTO_UPDATE_SH__", sh_dst)
+        content = content.replace("__RIME_DIR__", real_rime)
+        os.makedirs(os.path.dirname(plist_dst), exist_ok=True)
+        with open(plist_dst, "w", encoding="utf-8") as f:
+            f.write(content)
+        _install_log(f"已写入 launchd 配置：{plist_dst}")
+
+        # 4) 注册任务：先卸载旧的（忽略错误），再加载；幂等
+        subprocess.run(["launchctl", "unload", plist_dst],
+                       capture_output=True, timeout=15)
+        r = subprocess.run(["launchctl", "load", plist_dst],
+                           capture_output=True, text=True, timeout=15)
+        if r.returncode != 0:
+            _install_log(f"launchctl load 返回 {r.returncode}: {r.stderr.strip()}")
+            return False, f"launchctl load 失败：{r.stderr.strip()}"
+
+        _install_log("launchd 任务已注册（登录时 + 每小时）")
+        return True, plist_dst
+    except Exception as e:
+        _install_log(f"setup_macos_autoupdate 异常：{e}")
+        return False, str(e)
+
+
 def install():
     res = resource_dir()
     rime_dir = os.path.join(res, "resources", "rime")
@@ -244,6 +329,19 @@ def install():
                 )
         except Exception:
             pass  # 离线或源不可用时不影响安装结果
+
+    # macOS：注册 launchd 后台任务，以后词库更新全自动，用户零操作
+    if sys.platform == "darwin" and os.environ.get("RIME_SKIP_AUTOUPDATE") != "1":
+        ok, detail = setup_macos_autoupdate(res, user_dir)
+        if ok:
+            msg += (
+                "\n\n已开启后台自动更新：开机登录时和每小时静默检查一次，"
+                "以后词库更新无需再运行安装器。"
+                f"\n更新日志：{os.path.join(user_dir, 'auto_update.log')}"
+            )
+        # 注册失败也不弹错误，安装本身已成功；仅记录到日志
+        else:
+            _install_log(f"launchd 自动更新注册失败：{detail}")
 
     say("物种名输入法", msg)
     return 0
