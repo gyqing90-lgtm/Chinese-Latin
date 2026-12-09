@@ -6,13 +6,20 @@
 旧版：词库更新后要重新下载整个安装包、重新双击安装。
 新版：安装一次之后，词库再更新你什么都不用做——
       程序会在后台自动检查、只下载变化的部分、自动生效。
+      Windows 和 macOS 都已支持。
 
 二、安装（只需这一次）
 ------------------------------------------------
+【Windows】
 1. 解压整个文件夹（不要在压缩包里直接运行）。
 2. 双击「一键安装.bat」。
 3. 装完后它会顺带开启后台自动更新（最后一步 [5/5]）。
    看到「已开启：每次开机和每小时自动检查词库更新」即成功。
+
+【macOS】
+1. 解压 zip，双击「Rime物种词库安装器.app」。
+2. 按提示完成安装（首次需先装自带的鼠须管输入法）。
+3. 安装结束时弹窗出现「已开启后台自动更新」即成功。
 
 以后我这边更新词库，你的电脑会在 1 小时内自动收到，
 全程无弹窗、无需操作。
@@ -22,27 +29,32 @@
 - 每次开机登录时 + 之后每小时，后台静默检查一次。
 - 只下载有变化的文件（校验 SHA256，坏了会自动重下）。
 - 优先走阿里云 OSS（国内快），失败自动切 GitHub。
-- 更新完自动重启输入法服务让新词库立刻生效。
-- 更新记录写在 %APPDATA%\Rime\auto_update.log，出问题可查。
+- 更新完自动重启输入法让新词库立刻生效。
+- Windows 更新记录：%APPDATA%\Rime\auto_update.log
+- macOS 更新记录：~/Library/Rime/auto_update.log
 
 四、常见问题
 ------------------------------------------------
 Q：怎么知道更新开没开？
-A：按 Ctrl+Shift+Esc 打开任务管理器 →「详细信息/计划任务」，
-   找 RimeSpeciesDictAutoUpdate；或看 %APPDATA%\Rime\ 下有没有
-   auto_update.ps1 和 auto_update.log。
+A：Windows —— 任务计划程序里找 RimeSpeciesDictAutoUpdate；
+   macOS —— 终端执行 launchctl list | grep rime.species，
+   有输出即已注册。
 
 Q：不想让它自动更新怎么办？
-A：任务管理器或「任务计划程序」里禁用 RimeSpeciesDictAutoUpdate 即可，
+A：Windows —— 任务计划程序里禁用 RimeSpeciesDictAutoUpdate。
+   macOS —— 终端执行：
+   launchctl unload ~/Library/LaunchAgents/com.rime.species.autoupdate.plist
    词库照常能用，只是不再自动更新。
 
 Q：更新会不会覆盖我自己的配置？
 A：不会。更新只动物种名词库相关文件（species.*、rime.lua、
    luna_pinyin 词库和预编译 .bin），不碰你的用户词频和其他方案。
-   被替换的文件会留一份 .bak 备份在同目录。
+   Windows 端被替换的文件会留一份 .bak 备份在同目录。
+   macOS 端只更新配置类文件，预编译词库由鼠须管自行生成。
 
 Q：更新失败了会怎样？
 A：不影响当前词库使用，下次检查会自动重试。细节看 auto_update.log。
 
-Q：我搬了词库目录（注册表 RimeUserDir 指向别处）还能更新吗？
-A：能。更新器会读注册表里的 RimeUserDir，跟着你的实际词库目录走。
+Q：我搬了词库目录还能更新吗？
+A：Windows 能——更新器会读注册表里的 RimeUserDir 跟着实际目录走。
+   macOS 默认用 ~/Library/Rime（鼠须管标准位置）。
