@@ -94,16 +94,6 @@ function Save-LocalVersion([string]$version) {
     $obj | ConvertTo-Json | Set-Content -LiteralPath $STATE -Encoding UTF8
 }
 
-function Read-ManifestFiles {
-    # 本地随包 manifest 作为兜底（当在线源全挂时，至少能判断本地是否一致，不误报更新）
-    $local = Join-Path $PSScriptRoot 'manifest.json'
-    if (Test-Path -LiteralPath $local) {
-        try { return (Get-Content -LiteralPath $local -Raw -Encoding UTF8 | ConvertFrom-Json).files }
-        catch {}
-    }
-    return $null
-}
-
 # ==================== 主流程 ====================
 Log '===== 检查词库更新 ====='
 
