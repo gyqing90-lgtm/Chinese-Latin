@@ -24,9 +24,12 @@ RELEASE_NAME = "Rime 物种名词库安装器 v1.0.0"
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 DIST = os.path.join(BASE, "交付包")
+DICT_DIR = os.path.join(BASE, "resources", "dict")
 
 SMALL_FILES = [
     ("installer.py", "rime_dict_installer/installer.py"),
+    ("updater.py", "rime_dict_installer/updater.py"),
+    ("make_manifest.py", "rime_dict_installer/make_manifest.py"),
     ("build_windows.bat", "rime_dict_installer/build_windows.bat"),
     ("upload_oss.py", "rime_dict_installer/upload_oss.py"),
     ("upload_github.py", "rime_dict_installer/upload_github.py"),
@@ -115,8 +118,9 @@ def repo_file_exists(token, path):
         raise
 
 
-def put_file(token, local, remote):
-    with open(os.path.join(DIST, local), "rb") as f:
+def put_file(token, local, remote, source_dir=None):
+    src = os.path.join(source_dir or DIST, local)
+    with open(src, "rb") as f:
         content = base64.b64encode(f.read()).decode("ascii")
     data = {
         "message": f"Add {remote} (Rime species dictionary installer)",
@@ -155,6 +159,17 @@ def readme_text():
         "`Rime-species-dict-installer-macOS.zip`（macOS 安装包）、",
         "`Rime-species-dict-source-and-resources.zip`（Windows 打包用源码与资源）。",
         "",
+        "## 词库增量更新（不用重装软件）",
+        "",
+        "词库与安装器分离托管。以后词库更新时，重新双击**同一个安装器**即可：",
+        "它会自动比对本地版本，只下载变化的文件（OSS 主源，失败自动切 GitHub），"
+        "下载后校验 SHA256 并提示重新部署。",
+        "",
+        "- 手动检查：命令行运行 `installer.py --check-update`（只看不下载）或 `--apply-update`（检查并安装）。",
+        "- 独立更新器：`python3 updater.py --check / --apply`。",
+        "- 版本清单：[manifest.json](../../blob/main/rime_dict_installer/manifest.json)，"
+        f"含每个文件的 SHA256 与下载源；OSS 地址 {oss_base}manifest.json。",
+        "",
         "## 用法",
         "",
         "安装后默认方案即「物种名」，直接敲首字母出词；也支持全拼、普通中文输入。",
@@ -162,7 +177,10 @@ def readme_text():
         "",
         "## 目录说明",
         "",
-        "- `installer.py` — 跨平台安装器源码（部署独立 species 方案）",
+        "- `installer.py` — 跨平台安装器源码（部署独立 species 方案 + 自动增量更新）",
+        "- `updater.py` — 增量更新核心（OSS/GitHub 双源、SHA256 校验、原子替换）",
+        "- `make_manifest.py` — 发布新词库时生成版本清单",
+        "- `manifest.json` — 当前词库版本与文件校验和",
         "- `build_windows.bat` — Windows 一键打包脚本",
         "- `分发说明.md` — 给朋友的使用说明",
         "",
@@ -206,8 +224,8 @@ def ensure_release(token):
     return rel
 
 
-def upload_asset(token, rel, local, remote):
-    src = os.path.join(DIST, local)
+def upload_asset(token, rel, local, remote, absolute=False):
+    src = local if absolute else os.path.join(DIST, local)
     if not os.path.isfile(src):
         print(f"  跳过（本地不存在，由 GitHub Actions 单独上传）：{local}")
         return
@@ -235,17 +253,38 @@ def main():
     token = get_token()
     print(f"仓库：{REPO} (分支 {BRANCH})\n")
 
-    print("[1/3] 提交源码与说明到仓库")
+    print("[1/3] 提交源码、清单与说明到仓库")
     for local, remote in SMALL_FILES:
         put_file(token, local, remote)
+    if os.path.isfile(os.path.join(BASE, "manifest.json")):
+        put_file(token, "manifest.json", "rime_dict_installer/manifest.json", source_dir=BASE)
     put_readme(token)
 
     print("\n[2/3] 准备 Release")
     rel = ensure_release(token)
 
-    print("\n[3/3] 上传大文件到 Release")
+    print("\n[3/3] 上传安装包到 Release")
     for local, remote in BIG_FILES:
         upload_asset(token, rel, local, remote)
+
+    # 增量更新词库文件：扁平命名 dict-{config|build}-{name}，与 manifest 中 urls 一致
+    print("\n[4/4] 上传增量更新词库文件（19 个）")
+    count = 0
+    for sub in ("config", "build"):
+        folder = os.path.join(DICT_DIR, sub)
+        if not os.path.isdir(folder):
+            continue
+        for name in sorted(os.listdir(folder)):
+            src = os.path.join(folder, name)
+            if not os.path.isfile(src):
+                continue
+            asset = f"dict-{sub}-{name}"
+            # upload_asset 从 DIST 取文件，这里临时用相对路径技巧：直接传绝对路径支持
+            upload_asset(token, rel, src, asset, absolute=True)
+            count += 1
+    if os.path.isfile(os.path.join(BASE, "manifest.json")):
+        upload_asset(token, rel, os.path.join(BASE, "manifest.json"), "manifest.json", absolute=True)
+    print(f"  增量资源 {count} 个 + manifest 已上传")
 
     print(f"\n完成：https://github.com/{REPO}/releases/tag/{TAG}")
     return 0
