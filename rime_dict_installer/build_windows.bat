@@ -27,6 +27,7 @@ python -m PyInstaller --noconfirm --clean --onefile --windowed ^
   --add-data "resources\rime\essay.txt;resources\rime" ^
   --add-data "resources\rime\default.custom.yaml;resources\rime" ^
   --add-data "rime_installers\weasel-0.17.4.0-installer.exe;rime_installers" ^
+  --add-data "manifest.json;." ^
   installer.py
 if errorlevel 1 (
     echo Build failed.
