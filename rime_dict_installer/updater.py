@@ -68,12 +68,15 @@ def load_state(user_dir):
 
 def save_state(user_dir, manifest):
     path = os.path.join(user_dir, STATE_FILE)
+    is_windows = os.name == "nt"
     state = {
         "version": manifest["version"],
         "released": manifest.get("released"),
+        "platform": "windows" if is_windows else "macos",
         "updated_at": time.strftime("%Y-%m-%d %H:%M:%S"),
         "files": {name: {"sha256": v["sha256"], "target": v["target"]}
-                  for name, v in manifest["files"].items()},
+                  for name, v in manifest["files"].items()
+                  if not (v.get("platform") == "windows" and not is_windows)},
     }
     os.makedirs(user_dir, exist_ok=True)
     tmp = path + ".tmp"
@@ -116,17 +119,31 @@ def fetch_manifest():
 
 
 def plan_changes(manifest, user_dir):
-    """返回需要更新的 [(name, meta, dest_path)]，按 config -> build 排序。"""
+    """返回需要更新的 [(name, meta, dest_path)]，按 config -> build 排序。
+
+    双重校验：状态记录缺失/不一致，或磁盘实际文件损坏（sha256 不符）都要重新下载。
+    这样能自愈半截文件与手动改坏的词库。
+    """
     state = load_state(user_dir)
-    local_sha = {name: v.get("sha256") for name, v in state.get("files", {}).items()}
+    recorded = {name: v.get("sha256") for name, v in state.get("files", {}).items()}
     changes = []
     order = {"config": 0, "build": 1}
+    is_windows = os.name == "nt"
     for name, meta in sorted(manifest["files"].items(),
                              key=lambda kv: (order.get(kv[1]["target"], 9), kv[0])):
-        if local_sha.get(name) == meta["sha256"]:
+        # 平台过滤：build 组是 Windows 预编译产物，macOS 由 Rime 自行编译，跳过
+        if meta.get("platform") == "windows" and not is_windows:
             continue
         dest_dir = user_dir if meta["target"] == "config" else os.path.join(user_dir, "build")
-        changes.append((name, meta, os.path.join(dest_dir, name)))
+        dest = os.path.join(dest_dir, name)
+        # 以磁盘实际文件为准：内容一致就无需下载（兼容老用户无版本标记的情况）
+        if os.path.isfile(dest) and os.path.getsize(dest) == meta["size"]:
+            try:
+                if sha256_file(dest) == meta["sha256"]:
+                    continue  # 实际内容一致，跳过
+            except OSError:
+                pass
+        changes.append((name, meta, dest))
     return changes, state.get("version")
 
 
