@@ -17,6 +17,15 @@
 `Rime-species-dict-installer-macOS.zip`（macOS 安装包）、
 `Rime-species-dict-source-and-resources.zip`（Windows 打包用源码与资源）。
 
+## 词库增量更新（不用重装软件）
+
+词库与安装器分离托管。以后词库更新时，重新双击**同一个安装器**即可：
+它会自动比对本地版本，只下载变化的文件（OSS 主源，失败自动切 GitHub），下载后校验 SHA256 并提示重新部署。
+
+- 手动检查：命令行运行 `installer.py --check-update`（只看不下载）或 `--apply-update`（检查并安装）。
+- 独立更新器：`python3 updater.py --check / --apply`。
+- 版本清单：[manifest.json](../../blob/main/rime_dict_installer/manifest.json)，含每个文件的 SHA256 与下载源；OSS 地址 https://bioidhub-fsw.oss-cn-hangzhou.aliyuncs.com/rime-species-dict/manifest.json。
+
 ## 用法
 
 安装后默认方案即「物种名」，直接敲首字母出词；也支持全拼、普通中文输入。
@@ -24,6 +33,9 @@
 
 ## 目录说明
 
-- `installer.py` — 跨平台安装器源码（部署独立 species 方案）
+- `installer.py` — 跨平台安装器源码（部署独立 species 方案 + 自动增量更新）
+- `updater.py` — 增量更新核心（OSS/GitHub 双源、SHA256 校验、原子替换）
+- `make_manifest.py` — 发布新词库时生成版本清单
+- `manifest.json` — 当前词库版本与文件校验和
 - `build_windows.bat` — Windows 一键打包脚本
 - `分发说明.md` — 给朋友的使用说明
