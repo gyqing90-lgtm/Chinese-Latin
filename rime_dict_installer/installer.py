@@ -228,7 +228,6 @@ def setup_macos_autoupdate(res, user_dir):
     返回 (ok, detail)。任何失败都不影响安装主流程。
     """
     try:
-        # 1) 找随包资源：updater.py 源码 + shell 包装 + plist 模板
         updater_src = find_bundled("updater.py")
         sh_src = find_bundled("auto_update_macos.sh")
         plist_src = find_bundled("com.rime.species.autoupdate.plist")
@@ -240,8 +239,6 @@ def setup_macos_autoupdate(res, user_dir):
         if missing:
             return False, "缺少随包资源：" + ", ".join(missing)
 
-        os.makedirs(user_dir, exist_ok=True)
-        # 2) 复制到 Rime 用户目录（用真实 Rime 目录，不用 override，避免 plist 指向测试路径）
         real_rime = os.path.expanduser("~/Library/Rime")
         if os.environ.get("RIME_USER_DIR_OVERRIDE"):
             real_rime = os.path.abspath(os.environ["RIME_USER_DIR_OVERRIDE"])
@@ -254,7 +251,6 @@ def setup_macos_autoupdate(res, user_dir):
         os.chmod(sh_dst, 0o755)
         _install_log(f"已安装更新器：{updater_dst}")
 
-        # 3) 生成 plist（替换路径占位符）
         label = "com.rime.species.autoupdate"
         plist_dst = os.path.join(os.path.expanduser("~/Library/LaunchAgents"), label + ".plist")
         with open(plist_src, encoding="utf-8") as f:
@@ -266,11 +262,8 @@ def setup_macos_autoupdate(res, user_dir):
             f.write(content)
         _install_log(f"已写入 launchd 配置：{plist_dst}")
 
-        # 4) 注册任务：先卸载旧的（忽略错误），再加载；幂等
-        subprocess.run(["launchctl", "unload", plist_dst],
-                       capture_output=True, timeout=15)
-        r = subprocess.run(["launchctl", "load", plist_dst],
-                           capture_output=True, text=True, timeout=15)
+        subprocess.run(["launchctl", "unload", plist_dst], capture_output=True, timeout=15)
+        r = subprocess.run(["launchctl", "load", plist_dst], capture_output=True, text=True, timeout=15)
         if r.returncode != 0:
             _install_log(f"launchctl load 返回 {r.returncode}: {r.stderr.strip()}")
             return False, f"launchctl load 失败：{r.stderr.strip()}"
@@ -286,11 +279,6 @@ def install():
     res = resource_dir()
     rime_dir = os.path.join(res, "resources", "rime")
     user_dir = rime_user_dir()
-    # 增量更新器：若随包分发则可用；本地开发目录也有
-    try:
-        import updater
-    except ImportError:
-        updater = None
     required = [os.path.join(rime_dir, f) for f in SCHEME_FILES]
     missing = [p for p in required if not os.path.exists(p)]
     if missing:
@@ -318,7 +306,11 @@ def install():
     else:
         msg = "物种名方案已是最新版，无需重复安装。\n\n试试输入 cfd。"
 
-    # 安装/已是最新后，静默检查在线词库是否有更新；有则自动增量下载
+    # 安装后静默检查在线词库更新；有则自动增量下载
+    try:
+        import updater
+    except ImportError:
+        updater = None
     if updater is not None and os.environ.get("RIME_SKIP_UPDATE") != "1":
         try:
             ur = updater.check_and_apply(user_dir=user_dir, quiet=True)
@@ -328,9 +320,9 @@ def install():
                     f"（{ur['applied']} 个文件，{ur.get('note', '')}）。"
                 )
         except Exception:
-            pass  # 离线或源不可用时不影响安装结果
+            pass
 
-    # macOS：注册 launchd 后台任务，以后词库更新全自动，用户零操作
+    # macOS：注册 launchd 后台任务，以后词库更新全自动
     if sys.platform == "darwin" and os.environ.get("RIME_SKIP_AUTOUPDATE") != "1":
         ok, detail = setup_macos_autoupdate(res, user_dir)
         if ok:
@@ -339,7 +331,6 @@ def install():
                 "以后词库更新无需再运行安装器。"
                 f"\n更新日志：{os.path.join(user_dir, 'auto_update.log')}"
             )
-        # 注册失败也不弹错误，安装本身已成功；仅记录到日志
         else:
             _install_log(f"launchd 自动更新注册失败：{detail}")
 
