@@ -1,0 +1,220 @@
+{
+  "version": "20261210",
+  "released": "2026-12-10",
+  "note": "154 万条词库 + 后台自动更新",
+  "manifest_urls": [
+    "https://bioidhub-fsw.oss-cn-hangzhou.aliyuncs.com/rime-species-dict/manifest.json",
+    "https://github.com/gyqing90-lgtm/Chinese-Latin/releases/download/rime-dict-v1.0.0/manifest.json"
+  ],
+  "files": {
+    "default.custom.yaml": {
+      "target": "config",
+      "dest": "Rime 用户目录根目录",
+      "platform": "all",
+      "sha256": "faa87640d5532e7e1f573f7ed82eab6554900fa56959d2b418faf38b482902e9",
+      "size": 159,
+      "urls": [
+        "https://bioidhub-fsw.oss-cn-hangzhou.aliyuncs.com/rime-species-dict/dict/config/default.custom.yaml",
+        "https://github.com/gyqing90-lgtm/Chinese-Latin/releases/download/rime-dict-v1.0.0/dict-config-default.custom.yaml"
+      ]
+    },
+    "essay.txt": {
+      "target": "config",
+      "dest": "Rime 用户目录根目录",
+      "platform": "all",
+      "sha256": "0b922bcb4a48d9c101c58a0231f057f50f62e8b640487dfdc7828d8ffcfb77c1",
+      "size": 5846030,
+      "urls": [
+        "https://bioidhub-fsw.oss-cn-hangzhou.aliyuncs.com/rime-species-dict/dict/config/essay.txt",
+        "https://github.com/gyqing90-lgtm/Chinese-Latin/releases/download/rime-dict-v1.0.0/dict-config-essay.txt"
+      ]
+    },
+    "luna_pinyin.dict.yaml": {
+      "target": "config",
+      "dest": "Rime 用户目录根目录",
+      "platform": "all",
+      "sha256": "df13efd4190eff86185c4f9c0781eafa8b071d4da29c07ea09c14b6ec9a09a78",
+      "size": 891975,
+      "urls": [
+        "https://bioidhub-fsw.oss-cn-hangzhou.aliyuncs.com/rime-species-dict/dict/config/luna_pinyin.dict.yaml",
+        "https://github.com/gyqing90-lgtm/Chinese-Latin/releases/download/rime-dict-v1.0.0/dict-config-luna_pinyin.dict.yaml"
+      ]
+    },
+    "rime.lua": {
+      "target": "config",
+      "dest": "Rime 用户目录根目录",
+      "platform": "all",
+      "sha256": "568c1889a4a554e9ab199979256f64a540aef240e460c8c0c8167648bbedb9cb",
+      "size": 783,
+      "urls": [
+        "https://bioidhub-fsw.oss-cn-hangzhou.aliyuncs.com/rime-species-dict/dict/config/rime.lua",
+        "https://github.com/gyqing90-lgtm/Chinese-Latin/releases/download/rime-dict-v1.0.0/dict-config-rime.lua"
+      ]
+    },
+    "species.dict.yaml": {
+      "target": "config",
+      "dest": "Rime 用户目录根目录",
+      "platform": "all",
+      "sha256": "8c21e74a22eb5526b23f1d8f99b50d9acda0460225f2fe7393b56e4e6a212585",
+      "size": 125836748,
+      "urls": [
+        "https://bioidhub-fsw.oss-cn-hangzhou.aliyuncs.com/rime-species-dict/dict/config/species.dict.yaml",
+        "https://github.com/gyqing90-lgtm/Chinese-Latin/releases/download/rime-dict-v1.0.0/dict-config-species.dict.yaml"
+      ]
+    },
+    "species.schema.yaml": {
+      "target": "build",
+      "dest": "Rime 用户目录/build/",
+      "platform": "windows",
+      "sha256": "00409ecc0b98f54872ddde17f361684623811bc10ac4cb174f6b9bf11fa23e40",
+      "size": 5941,
+      "urls": [
+        "https://bioidhub-fsw.oss-cn-hangzhou.aliyuncs.com/rime-species-dict/dict/build/species.schema.yaml",
+        "https://github.com/gyqing90-lgtm/Chinese-Latin/releases/download/rime-dict-v1.0.0/dict-build-species.schema.yaml"
+      ]
+    },
+    "default.yaml": {
+      "target": "build",
+      "dest": "Rime 用户目录/build/",
+      "platform": "windows",
+      "sha256": "5cd9b6f405314d2b087810210b4f8fef75e30ddcf6cab1e6ff0171df6e7c5d54",
+      "size": 4946,
+      "urls": [
+        "https://bioidhub-fsw.oss-cn-hangzhou.aliyuncs.com/rime-species-dict/dict/build/default.yaml",
+        "https://github.com/gyqing90-lgtm/Chinese-Latin/releases/download/rime-dict-v1.0.0/dict-build-default.yaml"
+      ]
+    },
+    "luna_pinyin.prism.bin": {
+      "target": "build",
+      "dest": "Rime 用户目录/build/",
+      "platform": "windows",
+      "sha256": "f2549c8cfe3ff62dcb36b12756c1df54a40217fec614ac663088567dd54370d7",
+      "size": 31728,
+      "urls": [
+        "https://bioidhub-fsw.oss-cn-hangzhou.aliyuncs.com/rime-species-dict/dict/build/luna_pinyin.prism.bin",
+        "https://github.com/gyqing90-lgtm/Chinese-Latin/releases/download/rime-dict-v1.0.0/dict-build-luna_pinyin.prism.bin"
+      ]
+    },
+    "luna_pinyin.reverse.bin": {
+      "target": "build",
+      "dest": "Rime 用户目录/build/",
+      "platform": "windows",
+      "sha256": "302aa04b29ceb50c68f40a50ca8a10ede008e8be35c581b9d870b4bbb8a30d8b",
+      "size": 234532,
+      "urls": [
+        "https://bioidhub-fsw.oss-cn-hangzhou.aliyuncs.com/rime-species-dict/dict/build/luna_pinyin.reverse.bin",
+        "https://github.com/gyqing90-lgtm/Chinese-Latin/releases/download/rime-dict-v1.0.0/dict-build-luna_pinyin.reverse.bin"
+      ]
+    },
+    "luna_pinyin.schema.yaml": {
+      "target": "build",
+      "dest": "Rime 用户目录/build/",
+      "platform": "windows",
+      "sha256": "e0e94f8b39cff8d4ef79740bcef13445728c2884cfd94ab1522798ab4a814b1c",
+      "size": 41835,
+      "urls": [
+        "https://bioidhub-fsw.oss-cn-hangzhou.aliyuncs.com/rime-species-dict/dict/build/luna_pinyin.schema.yaml",
+        "https://github.com/gyqing90-lgtm/Chinese-Latin/releases/download/rime-dict-v1.0.0/dict-build-luna_pinyin.schema.yaml"
+      ]
+    },
+    "luna_pinyin.table.bin": {
+      "target": "build",
+      "dest": "Rime 用户目录/build/",
+      "platform": "windows",
+      "sha256": "ce323109f71d05b08e258917773bb1719b5f2e777571d83b5d2dc8ea002327dd",
+      "size": 13940764,
+      "urls": [
+        "https://bioidhub-fsw.oss-cn-hangzhou.aliyuncs.com/rime-species-dict/dict/build/luna_pinyin.table.bin",
+        "https://github.com/gyqing90-lgtm/Chinese-Latin/releases/download/rime-dict-v1.0.0/dict-build-luna_pinyin.table.bin"
+      ]
+    },
+    "luna_pinyin_simp.prism.bin": {
+      "target": "build",
+      "dest": "Rime 用户目录/build/",
+      "platform": "windows",
+      "sha256": "ffc41f0f6b72dbe59556346b087733d0d82dfb4c60f8b9ce7232c74fea320073",
+      "size": 31728,
+      "urls": [
+        "https://bioidhub-fsw.oss-cn-hangzhou.aliyuncs.com/rime-species-dict/dict/build/luna_pinyin_simp.prism.bin",
+        "https://github.com/gyqing90-lgtm/Chinese-Latin/releases/download/rime-dict-v1.0.0/dict-build-luna_pinyin_simp.prism.bin"
+      ]
+    },
+    "luna_pinyin_simp.schema.yaml": {
+      "target": "build",
+      "dest": "Rime 用户目录/build/",
+      "platform": "windows",
+      "sha256": "45f417ec56c1c4aeafe31b30dfea44ec672db0680b1249356e2556028fc7b9c1",
+      "size": 41978,
+      "urls": [
+        "https://bioidhub-fsw.oss-cn-hangzhou.aliyuncs.com/rime-species-dict/dict/build/luna_pinyin_simp.schema.yaml",
+        "https://github.com/gyqing90-lgtm/Chinese-Latin/releases/download/rime-dict-v1.0.0/dict-build-luna_pinyin_simp.schema.yaml"
+      ]
+    },
+    "luna_quanpin.prism.bin": {
+      "target": "build",
+      "dest": "Rime 用户目录/build/",
+      "platform": "windows",
+      "sha256": "c4fb3284039a899c3ff061587780a83b8c0680773686cdad0e1e372ae139fe62",
+      "size": 16936,
+      "urls": [
+        "https://bioidhub-fsw.oss-cn-hangzhou.aliyuncs.com/rime-species-dict/dict/build/luna_quanpin.prism.bin",
+        "https://github.com/gyqing90-lgtm/Chinese-Latin/releases/download/rime-dict-v1.0.0/dict-build-luna_quanpin.prism.bin"
+      ]
+    },
+    "luna_quanpin.schema.yaml": {
+      "target": "build",
+      "dest": "Rime 用户目录/build/",
+      "platform": "windows",
+      "sha256": "8edb19882a2bc243f04c8a9887bee5e4ce2712116fda322e8137f0c1c0714312",
+      "size": 41588,
+      "urls": [
+        "https://bioidhub-fsw.oss-cn-hangzhou.aliyuncs.com/rime-species-dict/dict/build/luna_quanpin.schema.yaml",
+        "https://github.com/gyqing90-lgtm/Chinese-Latin/releases/download/rime-dict-v1.0.0/dict-build-luna_quanpin.schema.yaml"
+      ]
+    },
+    "species.prism.bin": {
+      "target": "build",
+      "dest": "Rime 用户目录/build/",
+      "platform": "windows",
+      "sha256": "35e5814463e2757fd6558f7c58502d197b474c92b858c3858249f4ebebe9fe4f",
+      "size": 21360,
+      "urls": [
+        "https://bioidhub-fsw.oss-cn-hangzhou.aliyuncs.com/rime-species-dict/dict/build/species.prism.bin",
+        "https://github.com/gyqing90-lgtm/Chinese-Latin/releases/download/rime-dict-v1.0.0/dict-build-species.prism.bin"
+      ]
+    },
+    "species.reverse.bin": {
+      "target": "build",
+      "dest": "Rime 用户目录/build/",
+      "platform": "windows",
+      "sha256": "c98d44e855349b13184a6ad0aee5fbf6032ed09312a482b7a6f368a3211f3724",
+      "size": 8508,
+      "urls": [
+        "https://bioidhub-fsw.oss-cn-hangzhou.aliyuncs.com/rime-species-dict/dict/build/species.reverse.bin",
+        "https://github.com/gyqing90-lgtm/Chinese-Latin/releases/download/rime-dict-v1.0.0/dict-build-species.reverse.bin"
+      ]
+    },
+    "species.table.bin": {
+      "target": "build",
+      "dest": "Rime 用户目录/build/",
+      "platform": "windows",
+      "sha256": "19d75ed5a23a8ae2e4583f150bf703c8380e49538a95591cf69f55b0b90ead5f",
+      "size": 72470972,
+      "urls": [
+        "https://bioidhub-fsw.oss-cn-hangzhou.aliyuncs.com/rime-species-dict/dict/build/species.table.bin",
+        "https://github.com/gyqing90-lgtm/Chinese-Latin/releases/download/rime-dict-v1.0.0/dict-build-species.table.bin"
+      ]
+    },
+    "weasel.yaml": {
+      "target": "build",
+      "dest": "Rime 用户目录/build/",
+      "platform": "windows",
+      "sha256": "05808d24bfe33affd4b62a4feee31dde5349e28792f50aa8da7ce667e2978aa4",
+      "size": 17130,
+      "urls": [
+        "https://bioidhub-fsw.oss-cn-hangzhou.aliyuncs.com/rime-species-dict/dict/build/weasel.yaml",
+        "https://github.com/gyqing90-lgtm/Chinese-Latin/releases/download/rime-dict-v1.0.0/dict-build-weasel.yaml"
+      ]
+    }
+  }
+}
