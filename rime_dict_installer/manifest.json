@@ -1,7 +1,7 @@
 {
-  "version": "20261209.4",
-  "released": "2026-12-09",
-  "note": "macOS 也支持后台自动更新",
+  "version": "20261210",
+  "released": "2026-12-10",
+  "note": "词库扩充至 154.1 万条（原 73.5 万）",
   "manifest_urls": [
     "https://bioidhub-fsw.oss-cn-hangzhou.aliyuncs.com/rime-species-dict/manifest.json",
     "https://github.com/gyqing90-lgtm/Chinese-Latin/releases/download/rime-dict-v1.0.0/manifest.json"
@@ -55,8 +55,8 @@
       "target": "config",
       "dest": "Rime 用户目录根目录",
       "platform": "all",
-      "sha256": "133acd7ea7ef69cc73e1b9988cde9bcf256db7e548f2d99e27bb305ea1e37f7d",
-      "size": 53892217,
+      "sha256": "8c21e74a22eb5526b23f1d8f99b50d9acda0460225f2fe7393b56e4e6a212585",
+      "size": 125836748,
       "urls": [
         "https://bioidhub-fsw.oss-cn-hangzhou.aliyuncs.com/rime-species-dict/dict/config/species.dict.yaml",
         "https://github.com/gyqing90-lgtm/Chinese-Latin/releases/download/rime-dict-v1.0.0/dict-config-species.dict.yaml"
@@ -66,7 +66,7 @@
       "target": "build",
       "dest": "Rime 用户目录/build/",
       "platform": "windows",
-      "sha256": "014001f3af12b5091f9ff451d97d5b43912a0c69174d5b836be3c1164e81bd55",
+      "sha256": "00409ecc0b98f54872ddde17f361684623811bc10ac4cb174f6b9bf11fa23e40",
       "size": 5941,
       "urls": [
         "https://bioidhub-fsw.oss-cn-hangzhou.aliyuncs.com/rime-species-dict/dict/build/species.schema.yaml",
@@ -176,8 +176,8 @@
       "target": "build",
       "dest": "Rime 用户目录/build/",
       "platform": "windows",
-      "sha256": "3921909dbeec428273abe738c864b9602acbc501d67e155fea0ce6fd8c0609e6",
-      "size": 21256,
+      "sha256": "35e5814463e2757fd6558f7c58502d197b474c92b858c3858249f4ebebe9fe4f",
+      "size": 21360,
       "urls": [
         "https://bioidhub-fsw.oss-cn-hangzhou.aliyuncs.com/rime-species-dict/dict/build/species.prism.bin",
         "https://github.com/gyqing90-lgtm/Chinese-Latin/releases/download/rime-dict-v1.0.0/dict-build-species.prism.bin"
@@ -187,8 +187,8 @@
       "target": "build",
       "dest": "Rime 用户目录/build/",
       "platform": "windows",
-      "sha256": "43bbbeae9105b492aa8d2957743c00814eb7a007e74a6413deb71e6b7b0e3c44",
-      "size": 6928,
+      "sha256": "c98d44e855349b13184a6ad0aee5fbf6032ed09312a482b7a6f368a3211f3724",
+      "size": 8508,
       "urls": [
         "https://bioidhub-fsw.oss-cn-hangzhou.aliyuncs.com/rime-species-dict/dict/build/species.reverse.bin",
         "https://github.com/gyqing90-lgtm/Chinese-Latin/releases/download/rime-dict-v1.0.0/dict-build-species.reverse.bin"
@@ -198,8 +198,8 @@
       "target": "build",
       "dest": "Rime 用户目录/build/",
       "platform": "windows",
-      "sha256": "50a1c0758a414cada295544245ec9485513c6e9ca1f4b7464365281f6fe486ea",
-      "size": 38199840,
+      "sha256": "19d75ed5a23a8ae2e4583f150bf703c8380e49538a95591cf69f55b0b90ead5f",
+      "size": 72470972,
       "urls": [
         "https://bioidhub-fsw.oss-cn-hangzhou.aliyuncs.com/rime-species-dict/dict/build/species.table.bin",
         "https://github.com/gyqing90-lgtm/Chinese-Latin/releases/download/rime-dict-v1.0.0/dict-build-species.table.bin"
