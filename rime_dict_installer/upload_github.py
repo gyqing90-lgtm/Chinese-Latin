@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""把 Rime 词库安装包上传到 GitHub 仓库 gyqing90-lgtm/Chinese-Latin。
+"""把最新版物种名输入法安装包上传到 GitHub 仓库 gyqing90-lgtm/Chinese-Latin。
 
-- 小文件（源码/说明/README）直接提交到仓库 rime_dict_installer/ 目录
-- 大文件（zip）作为 Release 附件上传，避免仓库膨胀
+- 两个最新完整 zip 作为 Release 附件
+- README 与说明文档提交到仓库
+- 同时清理旧版增量/自动更新遗留的附件与仓库文件
 
-凭据从 macOS 钥匙串 github.com 条目读取，可用 GITHUB_TOKEN 覆盖。
+凭据从 macOS 钥匙串 / git credential store 读取，可用 GITHUB_TOKEN 覆盖。
 """
-
 import base64
 import json
 import os
@@ -20,36 +20,46 @@ import urllib.error
 REPO = "gyqing90-lgtm/Chinese-Latin"
 BRANCH = "main"
 TAG = "rime-dict-v1.0.0"
-RELEASE_NAME = "Rime 物种名词库安装器 v1.0.0"
+RELEASE_NAME = "Rime 物种名输入法 v1.0.0（20261210 · 154 万条）"
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 DIST = os.path.join(BASE, "交付包")
-DICT_DIR = os.path.join(BASE, "resources", "dict")
 
+# 仓库里保留的说明文件与更新器脚本
 SMALL_FILES = [
+    ("分发说明.md", "rime_dict_installer/分发说明.md"),
+    ("更新说明.txt", "rime_dict_installer/更新说明.txt"),
     ("auto_update.ps1", "rime_dict_installer/auto_update.ps1"),
     ("setup_autoupdate.ps1", "rime_dict_installer/setup_autoupdate.ps1"),
     ("auto_update_macos.sh", "rime_dict_installer/auto_update_macos.sh"),
     ("com.rime.species.autoupdate.plist", "rime_dict_installer/com.rime.species.autoupdate.plist"),
-    ("更新说明.txt", "rime_dict_installer/更新说明.txt"),
     ("installer.py", "rime_dict_installer/installer.py"),
     ("updater.py", "rime_dict_installer/updater.py"),
     ("make_manifest.py", "rime_dict_installer/make_manifest.py"),
-    ("build_windows.bat", "rime_dict_installer/build_windows.bat"),
     ("upload_oss.py", "rime_dict_installer/upload_oss.py"),
     ("upload_github.py", "rime_dict_installer/upload_github.py"),
-    ("分发说明.md", "rime_dict_installer/分发说明.md"),
 ]
+
+# Release 两个最新完整包
 BIG_FILES = [
-    ("物种名输入法_一键安装_自动更新版.zip", "Rime-species-dict-autoupdate.zip"),
-    ("RimeSpeciesDictInstaller.exe", "Rime-species-dict-installer-Windows.exe"),
+    ("物种名输入法_一键安装版_20261210.zip", "Rime-species-dict-installer-Windows.zip"),
     ("Rime物种词库安装器-macOS.zip", "Rime-species-dict-installer-macOS.zip"),
-    ("Rime词库安装器-源码与资源.zip", "Rime-species-dict-source-and-resources.zip"),
 ]
+
+# 仓库里要删除的旧版遗留
+OBSOLETE_REPO_FILES = [
+    "rime_dict_installer/build_windows.bat",
+]
+# Release 附件保留名单：两个包 + manifest + 20 个词库文件
+KEEP_ASSETS = {remote for _, remote in BIG_FILES} | {"manifest.json"}
+for _sub in ("config", "build"):
+    _folder = os.path.join(BASE, "resources", "dict", _sub)
+    if os.path.isdir(_folder):
+        for _n in os.listdir(_folder):
+            KEEP_ASSETS.add(f"dict-{_sub}-{_n}")
 
 
 def token_from_credential_file(path):
-    """从 git credential store 文件中读取 github.com 的 token（不回显）。"""
     if not os.path.isfile(path):
         return None
     with open(path, encoding="utf-8") as f:
@@ -88,7 +98,6 @@ def get_token():
 
 
 def enc_path(path):
-    """对 URL 路径中的非 ASCII 字符做百分号编码（保留 /）。"""
     return "/".join(urllib.parse.quote(seg) for seg in path.split("/"))
 
 
@@ -124,8 +133,24 @@ def repo_file_exists(token, path):
         raise
 
 
+def delete_repo_file(token, path):
+    if not repo_file_exists(token, path):
+        return
+    url = f"https://api.github.com/repos/{REPO}/contents/{enc_path(path)}"
+    _, info = api("GET", url + f"?ref={BRANCH}", token)
+    api("DELETE", url, token, {
+        "message": f"Remove legacy updater file {path}",
+        "sha": info["sha"],
+        "branch": BRANCH,
+    })
+    print(f"  已删除仓库文件 {path}")
+
+
 def put_file(token, local, remote, source_dir=None):
     src = os.path.join(source_dir or DIST, local)
+    if not os.path.isfile(src):
+        print(f"  跳过（本地不存在）：{local}")
+        return
     with open(src, "rb") as f:
         content = base64.b64encode(f.read()).decode("ascii")
     data = {
@@ -146,61 +171,51 @@ def put_file(token, local, remote, source_dir=None):
 def readme_text():
     oss_base = "https://bioidhub-fsw.oss-cn-hangzhou.aliyuncs.com/rime-species-dict/"
     gh_release = f"https://github.com/{REPO}/releases/download/{TAG}/"
-    lines = [
+    return "\n".join([
         "# 物种名输入法（Rime / 小狼毫 · 鼠须管）",
         "",
-        "把 **73.5 万条**「中文名 拉丁名」词条装进 Rime 输入法。输入中文拼音首字母即可出词，",
+        "把 **154 万条**「中文名 拉丁名」词条装进 Rime 输入法。输入中文拼音首字母即可出词，",
         "例如 `cfd` → `菜粉蝶 Pieris rapae`、`qcm` → `鞘翅目 Coleoptera`。",
         "界/门/纲/目/科/属等高阶元排在种名之前，异名用 `->` 标注。",
         "",
-        "## 下载（推荐：一键安装 + 后台自动更新）",
+        "## 下载",
         "",
         "| 系统 | 文件 | 说明 |",
         "|---|---|---|",
-        f"| **Windows（推荐）** | [一键安装自动更新版]({gh_release}Rime-species-dict-autoupdate.zip)（[OSS 镜像]({oss_base}Rime-species-dict-autoupdate.zip)） | 解压后双击 `一键安装.bat`。装一次即开启后台自动更新，以后词库更新**无需任何操作** |",
-        f"| macOS | [macOS 安装包]({gh_release}Rime-species-dict-installer-macOS.zip)（[OSS 镜像]({oss_base}Rime-species-dict-installer-macOS.zip)） | 双击安装，装一次即开启后台自动更新，以后**无需任何操作** |",
-        f"| Windows（旧版 exe） | [Windows 安装包 exe]({gh_release}Rime-species-dict-installer-Windows.exe) | 旧方案，仍需重跑安装器才能更新词库；新用户请用上面的 zip |",
+        f"| **Windows** | [一键安装版]({gh_release}Rime-species-dict-installer-Windows.zip)（[OSS 镜像]({oss_base}Rime-species-dict-installer-Windows.zip)） | 解压后双击 `一键安装.bat`，约 1 分钟装好 |",
+        f"| **macOS** | [macOS 安装包]({gh_release}Rime-species-dict-installer-macOS.zip)（[OSS 镜像]({oss_base}Rime-species-dict-installer-macOS.zip)） | 解压后双击 app 安装 |",
+        "",
+        "两个包都内置最新版 154 万条词库，装好即用。",
         "",
         "## 后台自动更新（用户零操作）",
         "",
-        "安装一次后，系统会在**登录时 + 每小时**静默检查词库版本，词库一更新就自动下载生效——不用双击、不用重装、无弹窗。两个平台都已支持：",
+        "安装一次后，系统会在**登录时 + 每小时**静默检查词库版本，词库一更新就自动下载生效——不用双击、不用重装、无弹窗。两个平台都支持：",
         "",
-        "- **Windows**：注册计划任务 `RimeSpeciesDictAutoUpdate`，日志在 `%APPDATA%\\Rime\\auto_update.log`；不想用可在任务计划程序里禁用。",
-        "- **macOS**：注册 launchd 任务 `com.rime.species.autoupdate`，日志在 `~/Library/Rime/auto_update.log`；不想用可执行 `launchctl unload ~/Library/LaunchAgents/com.rime.species.autoupdate.plist`。",
+        "- **Windows**：计划任务 `RimeSpeciesDictAutoUpdate`，日志 `%APPDATA%\\Rime\\auto_update.log`。",
+        "- **macOS**：launchd 任务 `com.rime.species.autoupdate`，日志 `~/Library/Rime/auto_update.log`。",
         "",
-        "只下载变化的文件，校验 SHA256（坏了自动重下）；OSS 主源，失败自动切 GitHub。更新完自动重启输入法使其生效。",
-        "详见 [更新说明.txt](../../blob/main/rime_dict_installer/更新说明.txt)。",
+        "只下载变化的文件，校验 SHA256（坏了自动重下）；OSS 主源，失败自动切 GitHub。详见 [更新说明.txt](../../blob/main/rime_dict_installer/更新说明.txt)。",
         "",
         "### 开发者：发布新词库",
         "",
         "1. 替换 `resources/dict/config/`（配置）与 `resources/dict/build/`（预编译 bin）。",
         "2. `python3 make_manifest.py --version <新版本> --note \"<说明>\"`。",
-        "3. `python3 upload_oss.py && python3 upload_github.py`。",
-        "用户端无需重装，后台任务自动拉取。版本清单：",
-        f"[manifest.json](../../blob/main/rime_dict_installer/manifest.json)（OSS 地址 {oss_base}manifest.json）。",
+        "3. 重打包两个 zip（含新版词库）后 `python3 upload_oss.py && python3 upload_github.py`。",
+        "用户端无需重装，后台任务自动拉取。版本清单：[manifest.json](../../blob/main/rime_dict_installer/manifest.json)。",
         "",
         "## 用法",
         "",
         "安装后默认方案即「物种名」，直接敲首字母出词；也支持全拼、普通中文输入。",
         "详见 [分发说明.md](分发说明.md)。",
         "",
-        "## 目录说明",
-        "",
-        "- `auto_update.ps1` / `setup_autoupdate.ps1` — Windows 后台静默更新器与计划任务注册",
-        "- `auto_update_macos.sh` / `com.rime.species.autoupdate.plist` — macOS 后台更新器与 launchd 任务",
-        "- `installer.py` / `updater.py` — 安装器与增量更新核心",
-        "- `make_manifest.py` / `manifest.json` — 版本清单生成与当前校验和",
-        "- `更新说明.txt` / `分发说明.md` — 用户使用说明",
-        "",
-    ]
-    return "\n".join(lines)
+    ])
 
 
 def put_readme(token):
     path = "rime_dict_installer/README.md"
     content = base64.b64encode(readme_text().encode("utf-8")).decode("ascii")
     data = {
-        "message": "Add README for Rime species dictionary installer",
+        "message": "Update README for Rime species dictionary installer",
         "content": content,
         "branch": BRANCH,
     }
@@ -223,7 +238,7 @@ def ensure_release(token):
     data = {
         "tag_name": TAG,
         "name": RELEASE_NAME,
-        "body": "Rime 物种名词库安装器 v1.0.0\n\n含 Windows 可双击 exe、macOS 可双击安装包、Windows 一键打包脚本与全部词库资源。",
+        "body": "物种名输入法 20261210 版：154 万条中文名-拉丁名词条。\n\nWindows 一键安装版 zip + macOS 安装包 zip。",
         "draft": False,
         "prerelease": False,
     }
@@ -235,19 +250,16 @@ def ensure_release(token):
 def upload_asset(token, rel, local, remote, absolute=False):
     src = local if absolute else os.path.join(DIST, local)
     if not os.path.isfile(src):
-        print(f"  跳过（本地不存在，由 GitHub Actions 单独上传）：{local}")
+        print(f"  跳过（本地不存在）：{local}")
         return
     size = os.path.getsize(src)
-    # 远端已有同名且大小一致 -> 幂等跳过（避免无谓删除导致 upload_url 失效）
     existing = next((a for a in rel.get("assets", []) if a["name"] == remote), None)
     if existing and existing.get("size") == size:
         print(f"  跳过（远端已是最新）：{remote} ({size/1024/1024:.1f} MB)")
         return
-    # 删除同名旧资源
     if existing:
         api("DELETE", existing["url"], token)
         print(f"  删除旧附件 {remote}")
-    # 关键：删除/上传后 upload_url 会失效，必须重新获取 release 拿新的 upload_url
     _, rel = api("GET", f"https://api.github.com/repos/{REPO}/releases/tags/{TAG}", token)
     url = rel["upload_url"].split("{")[0] + f"?name={urllib.parse.quote(remote)}"
     print(f"  上传附件 {remote} ({size/1024/1024:.1f} MB) ...", flush=True)
@@ -267,35 +279,37 @@ def main():
     token = get_token()
     print(f"仓库：{REPO} (分支 {BRANCH})\n")
 
-    print("[1/3] 提交源码、清单与说明到仓库")
+    print("[1/4] 清理仓库旧版遗留")
+    for path in OBSOLETE_REPO_FILES:
+        delete_repo_file(token, path)
+
+    print("\n[2/4] 提交说明文档、更新器与 README")
     for local, remote in SMALL_FILES:
-        put_file(token, local, remote)
+        put_file(token, local, remote, source_dir=BASE)
     if os.path.isfile(os.path.join(BASE, "manifest.json")):
         put_file(token, "manifest.json", "rime_dict_installer/manifest.json", source_dir=BASE)
     put_readme(token)
 
-    print("\n[2/3] 准备 Release")
+    print("\n[3/4] 准备 Release 并清理旧附件")
     rel = ensure_release(token)
+    for a in rel.get("assets", []):
+        if a["name"] not in KEEP_ASSETS:
+            api("DELETE", a["url"], token)
+            print(f"  已删除旧附件 {a['name']}")
 
-    print("\n[3/3] 上传安装包到 Release")
+    print("\n[4/4] 上传两个完整包 + 增量词库资源")
     for local, remote in BIG_FILES:
         upload_asset(token, rel, local, remote)
-
-    # 增量更新词库文件：扁平命名 dict-{config|build}-{name}，与 manifest 中 urls 一致
-    print("\n[4/4] 上传增量更新词库文件（19 个）")
     count = 0
     for sub in ("config", "build"):
-        folder = os.path.join(DICT_DIR, sub)
+        folder = os.path.join(BASE, "resources", "dict", sub)
         if not os.path.isdir(folder):
             continue
         for name in sorted(os.listdir(folder)):
             src = os.path.join(folder, name)
-            if not os.path.isfile(src):
-                continue
-            asset = f"dict-{sub}-{name}"
-            # upload_asset 从 DIST 取文件，这里临时用相对路径技巧：直接传绝对路径支持
-            upload_asset(token, rel, src, asset, absolute=True)
-            count += 1
+            if os.path.isfile(src):
+                upload_asset(token, rel, src, f"dict-{sub}-{name}", absolute=True)
+                count += 1
     if os.path.isfile(os.path.join(BASE, "manifest.json")):
         upload_asset(token, rel, os.path.join(BASE, "manifest.json"), "manifest.json", absolute=True)
     print(f"  增量资源 {count} 个 + manifest 已上传")
